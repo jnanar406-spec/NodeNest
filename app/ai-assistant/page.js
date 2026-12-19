@@ -1,138 +1,223 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 
-export default function AIAssistant() {
-  const [topic, setTopic] = useState("");
-  const [result, setResult] = useState("");
-  const [activeFeature, setActiveFeature] = useState("Summary");
+const features = [
+  "Summary",
+  "Important Topics",
+  "MCQs",
+  "Exam Questions",
+];
 
-  function generateContent(e) {
+export default function AIAssistantPage() {
+  const [feature, setFeature] = useState("Summary");
+  const [topic, setTopic] = useState("");
+  const [material, setMaterial] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function generateResponse(e) {
     e.preventDefault();
 
-    if (!topic.trim()) {
-      alert("Please enter a topic first.");
+    if (!topic.trim() && !material.trim()) {
+      setError("Please enter a topic or paste your study material.");
       return;
     }
 
-    const responses = {
-      Summary: `Here is a sample study summary for ${topic}:\n\n1. Understand the basic definition and concepts.\n2. Learn the important principles and terminology.\n3. Study the working process with examples.\n4. Revise the main points for your examination.\n\nNote: This is a demo response. Connect an AI API to generate topic-specific summaries.`,
-      "Important Topics": `Important topics to study for ${topic}:\n\n1. Introduction and basic concepts\n2. Definitions and key terminology\n3. Working principles\n4. Advantages and disadvantages\n5. Applications and examples\n\nNote: These are demo suggestions, not AI-generated topic-specific predictions.`,
-      "MCQs": `Practice MCQs for ${topic}:\n\n1. Which is the best way to prepare this topic?\na) Understand the concepts\nb) Skip the basics\nc) Memorise without understanding\nd) Avoid practice\n\nAnswer: a) Understand the concepts\n\nNote: This is a sample question. More topic-specific questions require an AI connection.`,
-      "Exam Questions": `Practice exam questions for ${topic}:\n\n1. Define ${topic}.\n2. Explain its important concepts.\n3. Describe its working with a suitable example.\n4. Discuss its applications.\n5. Write its advantages and limitations.\n\nNote: These are demo questions, not actual predicted exam questions.`
-    };
+    setLoading(true);
+    setError("");
+    setAnswer("");
 
-    setResult(responses[activeFeature]);
+    try {
+      const response = await fetch("/api/ai", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          feature,
+          topic,
+          material,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to generate a response."
+        );
+      }
+
+      setAnswer(result.answer);
+    } catch (err) {
+      setError(err.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function copyResponse() {
+    try {
+      await navigator.clipboard.writeText(answer);
+      alert("Response copied successfully!");
+    } catch {
+      setError("Unable to copy the response.");
+    }
   }
 
   return (
     <main className="min-h-screen bg-green-50">
+      <header className="bg-white shadow-sm px-6 py-4">
+        <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-4">
+          <Link href="/dashboard">
+            <h1 className="text-2xl font-bold text-green-700">
+              NoteNest
+            </h1>
+          </Link>
 
-      {/* Header */}
-      <header className="bg-white shadow-sm px-8 py-5 flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-green-800">
-          📚 NoteNest
-        </h1>
-
-        <nav className="flex gap-6 text-gray-600 font-medium">
-          <Link href="/dashboard" className="hover:text-green-700">
-            Dashboard
-          </Link>
-          <Link href="/notes" className="hover:text-green-700">
-            Notes Library
-          </Link>
-          <Link href="/upload" className="hover:text-green-700">
-            Upload Notes
-          </Link>
-          <Link href="/ai-assistant" className="text-green-700">
-            AI Assistant
-          </Link>
-        </nav>
+          <nav className="flex flex-wrap gap-5 text-gray-600 font-medium">
+            <Link href="/dashboard" className="hover:text-green-700">
+              Dashboard
+            </Link>
+            <Link href="/notes" className="hover:text-green-700">
+              Notes Library
+            </Link>
+            <Link href="/bookmarks" className="hover:text-green-700">
+              Bookmarks
+            </Link>
+            <Link href="/upload" className="hover:text-green-700">
+              Upload Notes
+            </Link>
+            <Link href="/ai-assistant" className="text-green-700">
+              AI Assistant
+            </Link>
+          </nav>
+        </div>
       </header>
 
-      <div className="max-w-4xl mx-auto p-8">
-
-        {/* Heading */}
+      <section className="max-w-4xl mx-auto px-6 py-10">
         <div className="text-center mb-8">
-          <div className="text-5xl mb-3">🤖</div>
-          <h2 className="text-3xl font-bold text-green-800">
+          <h2 className="text-3xl font-bold text-gray-800">
             AI Study Assistant
           </h2>
+
           <p className="text-gray-600 mt-2">
-            Your smart companion for learning and exam preparation.
+            Learn smarter with AI-powered study assistance.
           </p>
         </div>
 
-        {/* Input Form */}
         <form
-          onSubmit={generateContent}
-          className="bg-white rounded-2xl shadow-sm p-7"
+          onSubmit={generateResponse}
+          className="bg-white rounded-xl shadow-sm p-6 md:p-8"
         >
-          <label className="block font-semibold text-gray-700 mb-2">
-            Enter a topic or subject
-          </label>
-
-          <textarea
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="Example: Data Structures, Operating Systems, Java..."
-            rows="3"
-            className="w-full border rounded-lg p-4 text-gray-800 outline-none focus:ring-2 focus:ring-green-600"
-          />
-
-          <h3 className="font-semibold text-gray-700 mt-6 mb-3">
-            Choose what you want to generate
+          <h3 className="text-lg font-semibold text-gray-800 mb-4">
+            Choose an AI feature
           </h3>
 
-          <div className="grid grid-cols-2 gap-3">
-            {["Summary", "Important Topics", "MCQs", "Exam Questions"].map(
-              (feature) => (
-                <button
-                  key={feature}
-                  type="button"
-                  onClick={() => {
-                    setActiveFeature(feature);
-                    setResult("");
-                  }}
-                  className={`p-3 rounded-lg border font-medium transition ${
-                    activeFeature === feature
-                      ? "bg-green-700 text-white border-green-700"
-                      : "bg-white text-green-800 border-green-200 hover:bg-green-50"
-                  }`}
-                >
-                  {feature}
-                </button>
-              )
-            )}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-7">
+            {features.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => {
+                  setFeature(item);
+                  setAnswer("");
+                  setError("");
+                }}
+                className={`p-3 rounded-lg border text-sm font-medium transition ${
+                  feature === item
+                    ? "bg-green-700 text-white border-green-700"
+                    : "bg-white text-gray-700 border-gray-300 hover:border-green-600"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
           </div>
+
+          <div className="mb-5">
+            <label className="block text-gray-700 font-medium mb-2">
+              Topic
+            </label>
+
+            <input
+              type="text"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="Example: Operating System - Memory Management"
+              className="w-full border border-gray-300 rounded-lg p-3 text-gray-800 outline-none focus:border-green-600"
+            />
+          </div>
+
+          <div className="mb-6">
+            <label className="block text-gray-700 font-medium mb-2">
+              Study Material (Optional)
+            </label>
+
+            <textarea
+              value={material}
+              onChange={(e) => setMaterial(e.target.value)}
+              rows={7}
+              maxLength={20000}
+              placeholder="Paste your notes or study material here..."
+              className="w-full border border-gray-300 rounded-lg p-3 text-gray-800 outline-none focus:border-green-600 resize-y"
+            />
+
+            <p className="text-xs text-gray-400 text-right mt-1">
+              {material.length}/20000 characters
+            </p>
+          </div>
+
+          {error && (
+            <div className="bg-red-100 text-red-700 p-3 rounded-lg mb-5 break-words">
+              <p className="font-semibold">AI Error</p>
+              <p className="text-sm mt-1">{error}</p>
+            </div>
+          )}
 
           <button
             type="submit"
-            className="w-full mt-6 bg-green-700 text-white py-3 rounded-lg font-semibold hover:bg-green-800 transition"
+            disabled={loading}
+            className="w-full bg-green-700 text-white py-3 rounded-lg font-semibold hover:bg-green-800 disabled:opacity-60"
           >
-            Generate {activeFeature}
+            {loading ? "Generating..." : `Generate ${feature}`}
           </button>
         </form>
 
-        {/* Result */}
-        {result && (
-          <section className="bg-white rounded-2xl shadow-sm p-7 mt-7">
-            <h3 className="text-xl font-bold text-green-800 mb-4">
-              {activeFeature} – {topic}
-            </h3>
-
-            <pre className="whitespace-pre-wrap font-sans text-gray-700 leading-7">
-              {result}
-            </pre>
-          </section>
+        {loading && (
+          <div className="bg-white rounded-xl p-6 mt-6 text-center shadow-sm">
+            <p className="text-green-700 font-medium">
+              Your AI study material is being generated...
+            </p>
+          </div>
         )}
 
-        <p className="text-center text-sm text-gray-500 mt-7">
-          NoteNest AI – Making learning easier and smarter.
-        </p>
+        {answer && (
+          <div className="bg-white rounded-xl shadow-sm p-6 md:p-8 mt-6">
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
+              <h3 className="text-xl font-bold text-gray-800">
+                {feature} Result
+              </h3>
 
-      </div>
+              <button
+                type="button"
+                onClick={copyResponse}
+                className="text-sm text-green-700 font-medium hover:text-green-900"
+              >
+                Copy Response
+              </button>
+            </div>
+
+            <div className="text-gray-700 whitespace-pre-wrap leading-7 break-words">
+              {answer}
+            </div>
+          </div>
+        )}
+      </section>
     </main>
   );
 }
